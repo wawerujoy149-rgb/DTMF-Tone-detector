@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DTMF/Tone Detector</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 40px;
+            max-width: 900px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 0.9em;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+        }
+
+        .section h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+        }
+
+        .keypad {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .key-button {
+            padding: 20px;
+            font-size: 24px;
+            font-weight: bold;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .key-button:hover {
+            background: #667eea;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .key-button:active {
+            transform: translateY(0);
+        }
+
+        .result-box {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            border: 2px solid #e0e0e0;
+        }
+
+        .result-label {
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .result-value {
+            font-size: 1.5em;
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        .frequency-display {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .freq-box {
+            background: white;
+            padding: 10px;
+            border-radius: 5px;
+            text-align: center;
+        }
+
+        .freq-label {
+            font-size: 0.8em;
+            color: #666;
+        }
+
+        .freq-value {
+            font-size: 1.2em;
+            color: #764ba2;
+            font-weight: bold;
+        }
+
+        .audio-input {
+            margin-top: 15px;
+        }
+
+        .control-button {
+            width: 100%;
+            padding: 12px;
+            font-size: 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-bottom: 10px;
+        }
+
+        .start-button {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .start-button:hover {
+            background: #45a049;
+        }
+
+        .stop-button {
+            background: #f44336;
+            color: white;
+        }
+
+        .stop-button:hover {
+            background: #da190b;
+        }
+
+        .status {
+            text-align: center;
+            padding: 8px;
+            border-radius: 5px;
+            font-size: 0.9em;
+        }
+
+        .status.active {
+            background: #c8e6c9;
+            color: #2e7d32;
+        }
+
+        .status.inactive {
+            background: #ffcdd2;
+            color: #c62828;
+        }
+
+        .info-panel {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            border-left: 4px solid #2196F3;
+        }
+
+        .info-panel h3 {
+            color: #1976D2;
+            margin-bottom: 10px;
+            font-size: 1em;
+        }
+
+        .info-panel table {
+            width: 100%;
+            font-size: 0.85em;
+            border-collapse: collapse;
+        }
+
+        .info-panel td {
+            padding: 5px;
+            border-bottom: 1px solid #bbdefb;
+        }
+
+        .info-panel td:first-child {
+            font-weight: bold;
+            color: #1976D2;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .container {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎵 DTMF/Tone Detector</h1>
+        <p class="subtitle">Detect dominant frequencies and classify tones from known frequency pairs</p>
+
+        <div class="main-content">
+            <!-- Generator Section -->
+            <div class="section">
+                <h2>Tone Generator</h2>
+                <p style="font-size: 0.85em; color: #666; margin-bottom: 15px;">
+                    Click to generate DTMF tones
+                </p>
+                
+                <div class="keypad">
+                    <button class="key-button" onclick="playDTMF('1')">1</button>
+                    <button class="key-button" onclick="playDTMF('2')">2</button>
+                    <button class="key-button" onclick="playDTMF('3')">3</button>
+                    <button class="key-button" onclick="playDTMF('4')">4</button>
+                    <button class="key-button" onclick="playDTMF('5')">5</button>
+                    <button class="key-button" onclick="playDTMF('6')">6</button>
+                    <button class="key-button" onclick="playDTMF('7')">7</button>
+                    <button class="key-button" onclick="playDTMF('8')">8</button>
+                    <button class="key-button" onclick="playDTMF('9')">9</button>
+                    <button class="key-button" onclick="playDTMF('*')">*</button>
+                    <button class="key-button" onclick="playDTMF('0')">0</button>
+                    <button class="key-button" onclick="playDTMF('#')">#</button>
+                </div>
+
+                <div class="result-box">
+                    <div class="result-label">Last Generated:</div>
+                    <div class="result-value" id="generatedTone">-</div>
+                    <div class="frequency-display">
+                        <div class="freq-box">
+                            <div class="freq-label">Low Freq</div>
+                            <div class="freq-value" id="genLowFreq">-</div>
+                        </div>
+                        <div class="freq-box">
+                            <div class="freq-label">High Freq</div>
+                            <div class="freq-value" id="genHighFreq">-</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Detector Section -->
+            <div class="section">
+                <h2>Live Audio Detector</h2>
+                <p style="font-size: 0.85em; color: #666; margin-bottom: 15px;">
+                    Detect tones from microphone input
+                </p>
+
+                <div class="audio-input">
+                    <button class="control-button start-button" id="startBtn" onclick="startDetection()">
+                        🎤 Start Detection
+                    </button>
+                    <button class="control-button stop-button" id="stopBtn" onclick="stopDetection()" style="display:none;">
+                        ⏹ Stop Detection
+                    </button>
+                    
+                    <div class="status inactive" id="status">
+                        Microphone: Inactive
+                    </div>
+                </div>
+
+                <div class="result-box">
+                    <div class="result-label">Detected Tone:</div>
+                    <div class="result-value" id="detectedTone">-</div>
+                    <div class="frequency-display">
+                        <div class="freq-box">
+                            <div class="freq-label">Low Freq</div>
+                            <div class="freq-value" id="detLowFreq">-</div>
+                        </div>
+                        <div class="freq-box">
+                            <div class="freq-label">High Freq</div>
+                            <div class="freq-value" id="detHighFreq">-</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Info Panel -->
+        <div class="info-panel">
+            <h3>📊 DTMF Frequency Reference</h3>
+            <table>
+                <tr>
+                    <td>1</td><td>697 Hz + 1209 Hz</td>
+                    <td>2</td><td>697 Hz + 1336 Hz</td>
+                </tr>
+                <tr>
+                    <td>3</td><td>697 Hz + 1477 Hz</td>
+                    <td>4</td><td>770 Hz + 1209 Hz</td>
+                </tr>
+                <tr>
+                    <td>5</td><td>770 Hz + 1336 Hz</td>
+                    <td>6</td><td>770 Hz + 1477 Hz</td>
+                </tr>
+                <tr>
+                    <td>7</td><td>852 Hz + 1209 Hz</td>
+                    <td>8</td><td>852 Hz + 1336 Hz</td>
+                </tr>
+                <tr>
+                    <td>9</td><td>852 Hz + 1477 Hz</td>
+                    <td>0</td><td>941 Hz + 1336 Hz</td>
+                </tr>
+                <tr>
+                    <td>*</td><td>941 Hz + 1209 Hz</td>
+                    <td>#</td><td>941 Hz + 1477 Hz</td>
+                </tr>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // DTMF Frequency Map
+        const dtmfFrequencies = {
+            '1': [697, 1209], '2': [697, 1336], '3': [697, 1477],
+            '4': [770, 1209], '5': [770, 1336], '6': [770, 1477],
+            '7': [852, 1209], '8': [852, 1336], '9': [852, 1477],
+            '*': [941, 1209], '0': [941, 1336], '#': [941, 1477]
+        };
+
+        const lowFreqs = [697, 770, 852, 941];
+        const highFreqs = [1209, 1336, 1477];
+
+        let audioContext = null;
+        let analyser = null;
+        let microphone = null;
+        let dataArray = null;
+        let bufferLength = null;
+        let detectionInterval = null;
+
+        // Generate and play DTMF tone
+        function playDTMF(digit) {
+            const [lowFreq, highFreq] = dtmfFrequencies[digit];
+            
+            // Update display
+            document.getElementById('generatedTone').textContent = digit;
+            document.getElementById('genLowFreq').textContent = lowFreq + ' Hz';
+            document.getElementById('genHighFreq').textContent = highFreq + ' Hz';
+
+            // Create audio context if needed
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+
+            // Create oscillators for both frequencies
+            const oscillator1 = audioContext.createOscillator();
+            const oscillator2 = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+
+            oscillator1.frequency.value = lowFreq;
+            oscillator2.frequency.value = highFreq;
+            
+            oscillator1.connect(gainNode);
+            oscillator2.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+
+            // Set volume and envelope
+            gainNode.gain.setValueAtTime(0, audioContext.currentTime);
+            gainNode.gain.linearRampToValueAtTime(0.3, audioContext.currentTime + 0.01);
+            gainNode.gain.linearRampToValueAtTime(0.3, audioContext.currentTime + 0.15);
+            gainNode.gain.linearRampToValueAtTime(0, audioContext.currentTime + 0.2);
+
+            // Play tone
+            oscillator1.start(audioContext.currentTime);
+            oscillator2.start(audioContext.currentTime);
+            oscillator1.stop(audioContext.currentTime + 0.2);
+            oscillator2.stop(audioContext.currentTime + 0.2);
+        }
+
+        // Start live detection
+        async function startDetection() {
+            try {
+                // Create audio context
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                
+                // Get microphone access
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                microphone = audioContext.createMediaStreamSource(stream);
+                
+                // Create analyser
+                analyser = audioContext.createAnalyser();
+                analyser.fftSize = 8192;
+                bufferLength = analyser.frequencyBinCount;
+                dataArray = new Uint8Array(bufferLength);
+                
+                microphone.connect(analyser);
+                
+                // Update UI
+                document.getElementById('startBtn').style.display = 'none';
+                document.getElementById('stopBtn').style.display = 'block';
+                document.getElementById('status').textContent = 'Microphone: Active';
+                document.getElementById('status').className = 'status active';
+                
+                // Start detection loop
+                detectionInterval = setInterval(detectTone, 200);
+                
+            } catch (error) {
+                alert('Error accessing microphone: ' + error.message);
+            }
+        }
+
+        // Stop detection
+        function stopDetection() {
+            if (detectionInterval) {
+                clearInterval(detectionInterval);
+            }
+            
+            if (microphone) {
+                microphone.disconnect();
+                microphone.mediaStream.getTracks().forEach(track => track.stop());
+            }
+            
+            if (analyser) {
+                analyser.disconnect();
+            }
+            
+            // Update UI
+            document.getElementById('startBtn').style.display = 'block';
+            document.getElementById('stopBtn').style.display = 'none';
+            document.getElementById('status').textContent = 'Microphone: Inactive';
+            document.getElementById('status').className = 'status inactive';
+        }
+
+        // Detect frequency magnitude using Goertzel algorithm approximation
+        function detectFrequencyMagnitude(frequency) {
+            analyser.getByteFrequencyData(dataArray);
+            
+            const sampleRate = audioContext.sampleRate;
+            const binSize = sampleRate / analyser.fftSize;
+            const targetBin = Math.round(frequency / binSize);
+            
+            // Get magnitude from nearby bins
+            let magnitude = 0;
+            for (let i = -2; i <= 2; i++) {
+                const bin = targetBin + i;
+                if (bin >= 0 && bin < bufferLength) {
+                    magnitude += dataArray[bin];
+                }
+            }
+            
+            return magnitude / 5;
+        }
+
+        // Detect DTMF tone
+        function detectTone() {
+            let maxLowFreq = 0;
+            let maxLowMag = 0;
+            
+            let maxHighFreq = 0;
+            let maxHighMag = 0;
+            
+            // Find strongest low frequency
+            for (const freq of lowFreqs) {
+                const mag = detectFrequencyMagnitude(freq);
+                if (mag > maxLowMag) {
+                    maxLowMag = mag;
+                    maxLowFreq = freq;
+                }
+            }
+            
+            // Find strongest high frequency
+            for (const freq of highFreqs) {
+                const mag = detectFrequencyMagnitude(freq);
+                if (mag > maxHighMag) {
+                    maxHighMag = mag;
+                    maxHighFreq = freq;
+                }
+            }
+            
+            // Check if we have a valid detection (threshold)
+            if (maxLowMag > 30 && maxHighMag > 30) {
+                // Find matching digit
+                for (const [digit, [low, high]] of Object.entries(dtmfFrequencies)) {
+                    if (low === maxLowFreq && high === maxHighFreq) {
+                        document.getElementById('detectedTone').textContent = digit;
+                        document.getElementById('detLowFreq').textContent = maxLowFreq + ' Hz';
+                        document.getElementById('detHighFreq').textContent = maxHighFreq + ' Hz';
+                        return;
+                    }
+                }
+            }
+            
+            // No clear tone detected
+            if (maxLowMag < 20 && maxHighMag < 20) {
+                document.getElementById('detectedTone').textContent = '-';
+                document.getElementById('detLowFreq').textContent = '-';
+                document.getElementById('detHighFreq').textContent = '-';
+            }
+        }
+    </script>
+</body>
+</html>

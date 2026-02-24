@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DTMF/Tone Detector</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+        
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .subtitle {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        .card h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+        
+        .upload-zone {
+            border: 3px dashed #667eea;
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: #f8f9ff;
+        }
+        
+        .upload-zone:hover {
+            background: #e8e9ff;
+            border-color: #764ba2;
+        }
+        
+        .upload-zone.dragover {
+            background: #d8d9ff;
+            border-color: #764ba2;
+            transform: scale(1.02);
+        }
+        
+        .upload-icon {
+            font-size: 3em;
+            margin-bottom: 10px;
+        }
+        
+        input[type="file"] {
+            display: none;
+        }
+        
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: transform 0.2s;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .dtmf-pad {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .dtmf-button {
+            aspect-ratio: 1;
+            font-size: 1.5em;
+            font-weight: bold;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .dtmf-button:hover {
+            transform: scale(1.05);
+        }
+        
+        .dtmf-button:active {
+            transform: scale(0.95);
+        }
+        
+        .results {
+            margin-top: 20px;
+        }
+        
+        .detection-item {
+            background: #f8f9ff;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-left: 4px solid #667eea;
+            animation: slideIn 0.3s ease;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+        
+        .detection-digit {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+            display: inline-block;
+            margin-right: 20px;
+        }
+        
+        .detection-info {
+            display: inline-block;
+            vertical-align: top;
+            font-size: 0.9em;
+            color: #666;
+        }
+        
+        .summary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+        
+        .summary h3 {
+            margin-bottom: 10px;
+        }
+        
+        .sequence-display {
+            font-size: 1.5em;
+            font-family: monospace;
+            background: rgba(255,255,255,0.2);
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 10px;
+            letter-spacing: 5px;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .reference-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        
+        .reference-table th,
+        .reference-table td {
+            padding: 10px;
+            text-align: center;
+            border: 1px solid #ddd;
+        }
+        
+        .reference-table th {
+            background: #667eea;
+            color: white;
+        }
+        
+        .reference-table tr:nth-child(even) {
+            background: #f8f9ff;
+        }
+        
+        .error {
+            background: #ff6b6b;
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+        
+        .full-width {
+            grid-column: 1 / -1;
+        }
+        
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            h1 {
+                font-size: 1.8em;
+            }
+            
+            .dtmf-pad {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎵 DTMF/Tone Detector</h1>
+            <p class="subtitle">Detect and analyze dual-tone multi-frequency signals</p>
+        </header>
+        
+        <div class="main-content">
+            <!-- Upload Section -->
+            <div class="card">
+                <h2>📤 Upload Audio</h2>
+                <div class="upload-zone" id="uploadZone">
+                    <div class="upload-icon">🎙️</div>
+                    <p><strong>Drop audio file here</strong></p>
+                    <p>or click to browse</p>
+                    <p style="font-size: 0.9em; color: #666; margin-top: 10px;">
+                        Supports WAV, CSV files
+                    </p>
+                    <input type="file" id="fileInput" accept=".wav,.csv" />
+                </div>
+                <div id="fileInfo" style="margin-top: 20px; display: none;">
+                    <p><strong>Selected file:</strong> <span id="fileName"></span></p>
+                    <button id="analyzeBtn" style="margin-top: 10px;">Analyze Audio</button>
+                </div>
+            </div>
+            
+            <!-- Generator Section -->
+            <div class="card">
+                <h2>🎹 Generate Tones</h2>
+                <p style="margin-bottom: 15px;">Click buttons to generate DTMF tones:</p>
+                <div class="dtmf-pad">
+                    <button class="dtmf-button" data-digit="1">1</button>
+                    <button class="dtmf-button" data-digit="2">2</button>
+                    <button class="dtmf-button" data-digit="3">3</button>
+                    <button class="dtmf-button" data-digit="A">A</button>
+                    
+                    <button class="dtmf-button" data-digit="4">4</button>
+                    <button class="dtmf-button" data-digit="5">5</button>
+                    <button class="dtmf-button" data-digit="6">6</button>
+                    <button class="dtmf-button" data-digit="B">B</button>
+                    
+                    <button class="dtmf-button" data-digit="7">7</button>
+                    <button class="dtmf-button" data-digit="8">8</button>
+                    <button class="dtmf-button" data-digit="9">9</button>
+                    <button class="dtmf-button" data-digit="C">C</button>
+                    
+                    <button class="dtmf-button" data-digit="*">*</button>
+                    <button class="dtmf-button" data-digit="0">0</button>
+                    <button class="dtmf-button" data-digit="#">#</button>
+                    <button class="dtmf-button" data-digit="D">D</button>
+                </div>
+            </div>
+            
+            <!-- Results Section -->
+            <div class="card full-width">
+                <h2>📊 Detection Results</h2>
+                <div id="results">
+                    <p style="text-align: center; color: #999; padding: 40px;">
+                        Upload an audio file or generate tones to see results
+                    </p>
+                </div>
+            </div>
+            
+            <!-- Reference Section -->
+            <div class="card full-width">
+                <h2>📚 DTMF Frequency Reference</h2>
+                <table class="reference-table">
+                    <thead>
+                        <tr>
+                            <th></th>
+                            <th>1209 Hz</th>
+                            <th>1336 Hz</th>
+                            <th>1477 Hz</th>
+                            <th>1633 Hz</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <th>697 Hz</th>
+                            <td>1</td>
+                            <td>2</td>
+                            <td>3</td>
+                            <td>A</td>
+                        </tr>
+                        <tr>
+                            <th>770 Hz</th>
+                            <td>4</td>
+                            <td>5</td>
+                            <td>6</td>
+                            <td>B</td>
+                        </tr>
+                        <tr>
+                            <th>852 Hz</th>
+                            <td>7</td>
+                            <td>8</td>
+                            <td>9</td>
+                            <td>C</td>
+                        </tr>
+                        <tr>
+                            <th>941 Hz</th>
+                            <td>*</td>
+                            <td>0</td>
+                            <td>#</td>
+                            <td>D</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const API_URL = 'http://localhost:3001/api';
+        
+        // Audio context for tone generation
+        let audioContext = null;
+        let currentFile = null;
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            setupUploadZone();
+            setupDTMFPad();
+        });
+        
+        // Upload zone setup
+        function setupUploadZone() {
+            const uploadZone = document.getElementById('uploadZone');
+            const fileInput = document.getElementById('fileInput');
+            const analyzeBtn = document.getElementById('analyzeBtn');
+            
+            uploadZone.addEventListener('click', () => fileInput.click());
+            
+            uploadZone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadZone.classList.add('dragover');
+            });
+            
+            uploadZone.addEventListener('dragleave', () => {
+                uploadZone.classList.remove('dragover');
+            });
+            
+            uploadZone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadZone.classList.remove('dragover');
+                
+                const files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    handleFile(files[0]);
+                }
+            });
+            
+            fileInput.addEventListener('change', (e) => {
+                if (e.target.files.length > 0) {
+                    handleFile(e.target.files[0]);
+                }
+            });
+            
+            analyzeBtn.addEventListener('click', () => analyzeFile());
+        }
+        
+        // Handle file selection
+        function handleFile(file) {
+            currentFile = file;
+            document.getElementById('fileName').textContent = file.name;
+            document.getElementById('fileInfo').style.display = 'block';
+        }
+        
+        // Analyze uploaded file
+        async function analyzeFile() {
+            if (!currentFile) return;
+            
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = '<div class="loading"><div class="spinner"></div><p>Analyzing audio...</p></div>';
+            
+            try {
+                const formData = new FormData();
+                formData.append('audio', currentFile);
+                
+                const response = await fetch(`${API_URL}/analyze`, {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    displayResults(data);
+                } else {
+                    throw new Error(data.error || 'Analysis failed');
+                }
+                
+            } catch (error) {
+                resultsDiv.innerHTML = `<div class="error">Error: ${error.message}</div>`;
+            }
+        }
+        
+        // Display detection results
+        function displayResults(data) {
+            const resultsDiv = document.getElementById('results');
+            
+            if (data.detections.length === 0) {
+                resultsDiv.innerHTML = '<p style="text-align: center; color: #999;">No DTMF tones detected</p>';
+                return;
+            }
+            
+            let html = '<div class="results">';
+            
+            // Individual detections
+            data.detections.forEach(detection => {
+                html += `
+                    <div class="detection-item">
+                        <span class="detection-digit">${detection.digit}</span>
+                        <div class="detection-info">
+                            <strong>Time:</strong> ${detection.timestamp}s<br>
+                            <strong>Frequencies:</strong> ${detection.lowFreq} Hz + ${detection.highFreq} Hz<br>
+                            <strong>Detected:</strong> ${detection.detectedLow.toFixed(1)} Hz + ${detection.detectedHigh.toFixed(1)} Hz
+                        </div>
+                    </div>
+                `;
+            });
+            
+            // Summary
+            html += `
+                <div class="summary">
+                    <h3>Summary</h3>
+                    <p><strong>Total Detections:</strong> ${data.summary.totalDetections}</p>
+                    <p><strong>Duration:</strong> ${data.summary.duration}s</p>
+                    <p><strong>Sample Rate:</strong> ${data.summary.sampleRate} Hz</p>
+                    <div class="sequence-display">${data.summary.sequence}</div>
+                </div>
+            `;
+            
+            html += '</div>';
+            resultsDiv.innerHTML = html;
+        }
+        
+        // DTMF pad setup
+        function setupDTMFPad() {
+            const buttons = document.querySelectorAll('.dtmf-button');
+            buttons.forEach(button => {
+                button.addEventListener('click', () => {
+                    const digit = button.getAttribute('data-digit');
+                    playDTMFTone(digit);
+                });
+            });
+        }
+        
+        // Play DTMF tone
+        function playDTMFTone(digit) {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            
+            const dtmfFreqs = {
+                '1': [697, 1209], '2': [697, 1336], '3': [697, 1477], 'A': [697, 1633],
+                '4': [770, 1209], '5': [770, 1336], '6': [770, 1477], 'B': [770, 1633],
+                '7': [852, 1209], '8': [852, 1336], '9': [852, 1477], 'C': [852, 1633],
+                '*': [941, 1209], '0': [941, 1336], '#': [941, 1477], 'D': [941, 1633]
+            };
+            
+            const freqs = dtmfFreqs[digit];
+            if (!freqs) return;
+            
+            const duration = 0.2;
+            const now = audioContext.currentTime;
+            
+            // Create oscillators for both frequencies
+            const osc1 = audioContext.createOscillator();
+            const osc2 = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            osc1.frequency.value = freqs[0];
+            osc2.frequency.value = freqs[1];
+            
+            osc1.connect(gainNode);
+            osc2.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            gainNode.gain.setValueAtTime(0.3, now);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, now + duration);
+            
+            osc1.start(now);
+            osc2.start(now);
+            osc1.stop(now + duration);
+            osc2.stop(now + duration);
+        }
+    </script>
+</body>
+</html>
